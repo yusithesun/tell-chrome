@@ -51,7 +51,7 @@ const I18N = {
     idle: "空闲",
     recording: "录音中...",
     sub: "录音 → 本地 Whisper（Metal 加速）→ 转简体 → 去语气词 → 回填",
-    hint: "本版使用【本地 Whisper】转写：需要你在本机启动一个 HTTP 服务（见 README）。\n优点：准确率明显更高；缺点：首次加载模型会慢一些，占用 CPU/GPU。",
+    hint: "",
     ph_raw: "Whisper 结果会出现在这里，也可以手动粘贴/编辑…",
     ph_cmd: "处理结果会出现在这里…",
     st_mic_err: "麦克风权限未授予：请在系统/Chrome 设置里允许 Chrome 使用麦克风。",
