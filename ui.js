@@ -136,7 +136,10 @@ function applyLanguage(lang) {
   }
   
   if (t_sub) t_sub.textContent = t.sub;
-  if (hintSupportEl) hintSupportEl.textContent = t.hint;
+  if (hintSupportEl) {
+    hintSupportEl.textContent = t.hint;
+    hintSupportEl.style.display = t.hint ? "block" : "none";
+  }
   
   // Update pill
   updateButtons();
