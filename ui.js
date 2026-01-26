@@ -85,7 +85,7 @@ const I18N = {
     idle: "Idle",
     recording: "Recording...",
     sub: "Record → Local Whisper → Simplify → Clean → Fill",
-    hint: "Uses [Local Whisper]: Requires a local HTTP server (see README).\nPros: Higher accuracy. Cons: Slower initial load, uses CPU/GPU.",
+    hint: "",
     ph_raw: "Whisper results will appear here, or paste/edit manually...",
     ph_cmd: "Cleaned result will appear here...",
     st_mic_err: "Microphone permission denied: Please allow Chrome to use the microphone in System/Chrome settings.",
