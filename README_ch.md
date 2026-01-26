@@ -1,6 +1,6 @@
 # Tell 🗣️➡️🤖
 
-o<div align="center">
+<div align="center">
   <img src="assets/logo.png" alt="Tell Logo" width="120" />
 </div>
 
