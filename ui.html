@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tell (Local Whisper)</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <div class="title" id="t_title">Tell</div>
+        <div class="sub" id="t_sub">录音 → 本地 Whisper（Metal 加速）→ 转简体 → 去语气词 → 回填</div>
+      </div>
+      <div class="top-right" style="display:flex; gap:8px; align-items:center;">
+        <button class="theme-toggle" id="btnTheme" title="Toggle Theme">🌗</button>
+        <div class="pill" id="pillState">idle</div>
+        <select id="langSelect" title="Whisper language">
+          <option value="auto" selected>auto</option>
+          <option value="zh">zh</option>
+          <option value="en">en</option>
+          <option value="ja">ja</option>
+        </select>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="two">
+        <div>
+          <label class="label" id="lblLocal">本地 Whisper 地址</label>
+          <input id="endpoint" placeholder="http://127.0.0.1:8765/transcribe" />
+        </div>
+        <div>
+          <label class="label" id="lblModel">模型大小</label>
+          <select id="modelSelect" title="server model hint">
+            <option value="small" selected>small</option>
+            <option value="medium">medium</option>
+            <option value="large-v3">large-v3</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row space">
+        <button id="btnRec" class="primary">⏺️ 开始录音</button>
+        <button id="btnStop" disabled>⏹️ 停止</button>
+      </div>
+
+      <div class="hint" id="hintSupport"></div>
+
+      <label class="label" id="lblRaw">识别文本（可编辑）</label>
+      <textarea id="rawText" rows="6" placeholder="Whisper 结果会出现在这里，也可以手动粘贴/编辑…"></textarea>
+
+      <div class="row space">
+        <button id="btnProcess">✨ 去语气词</button>
+        <button id="btnClear" class="ghost">🧹 清空</button>
+      </div>
+
+      <div id="status" class="status"></div>
+    </section>
+
+    <section class="panel">
+      <label class="label" id="lblMarked">划掉语气词（展示用）</label>
+      <div id="markedView" class="marked"></div>
+
+      <label class="label" id="lblCmd">处理后指令（复制/回填用）</label>
+      <textarea id="cleanText" rows="5" placeholder="处理结果会出现在这里…" readonly></textarea>
+
+      <div class="row space">
+        <button id="btnCopy" class="primary">📋 复制处理后结果</button>
+      </div>
+
+      <div class="row space">
+        <button id="btnSend" class="primary">➡️ 回填到 ChatGPT 输入框</button>
+      </div>
+
+      <div class="row space">
+        <label class="checkbox" id="lblAuto">
+          <input type="checkbox" id="autoSend" />
+          自动回车发送（可能不稳定）
+        </label>
+      </div>
+    </section>
+
+    <div id="overlay" class="hidden">
+      <div class="overlay-content">
+        <div class="overlay-title">Which language do you think in?</div>
+        <div class="lang-options">
+          <button class="lang-btn" data-lang="zh">中文</button>
+          <button class="lang-btn" data-lang="en">English</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="ui.js"></script>
+  </body>
+</html>

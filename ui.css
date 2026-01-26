@@ -1,0 +1,240 @@
+:root {
+  /* Dark Theme (Default) */
+  --bg: #050505;
+  --panel: #121823;
+  --text: #e8eefc;
+  --muted: #9bb0d1;
+  --border: rgba(255, 255, 255, 0.08);
+  --primary: #4c7dff;
+  --primary2: #3a63d6;
+  --good: #7dffa0;
+  --bad: #ff8a8a;
+  --warn: #ffd27d;
+  --input-bg: rgba(0,0,0,0.25);
+  --btn-bg: rgba(255,255,255,0.06);
+  --btn-hover: rgba(255,255,255,0.10);
+  --marked-bg: rgba(0,0,0,0.18);
+}
+
+:root.light {
+  /* Light Theme */
+  --bg: #ffffff;
+  --panel: #f7f7f8;
+  --text: #374151;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --primary: #10a37f; /* ChatGPT Green-ish or keep blue? Let's try a fresh blue/green or stick to user request "ChatGPT" style -> maybe just clean light */
+  --primary: #4c7dff; /* Keep brand color */
+  --primary2: #3a63d6;
+  --good: #059669;
+  --bad: #dc2626;
+  --warn: #d97706;
+  --input-bg: #ffffff;
+  --btn-bg: #ffffff;
+  --btn-hover: #f3f4f6;
+  --marked-bg: #f3f4f6;
+}
+
+/* Overlay */
+#overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+#overlay.hidden {
+  display: none;
+}
+.overlay-content {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 30px;
+  border-radius: 16px;
+  text-align: center;
+  max-width: 80%;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+}
+.overlay-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 24px;
+  color: var(--text);
+}
+.lang-options {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+}
+.lang-btn {
+  padding: 12px 24px;
+  font-size: 16px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.lang-btn:hover {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+
+/* Theme Toggle */
+.theme-toggle {
+  cursor: pointer;
+  opacity: 0.7;
+  font-size: 18px;
+  padding: 4px;
+  border-radius: 4px;
+  transition: opacity 0.2s;
+  background: transparent;
+  border: none;
+}
+.theme-toggle:hover {
+  opacity: 1;
+  background: var(--btn-hover);
+}
+
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 14px;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "PingFang SC", "Microsoft YaHei", Arial;
+  background: var(--bg);
+  color: var(--text);
+  min-width: 400px;
+}
+
+header { margin-bottom: 10px; display:flex; align-items: baseline; justify-content: space-between; gap: 10px;}
+.title { font-size: 15px; font-weight: 700; }
+.sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.label { display:block; font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
+textarea, input {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  padding: 10px;
+  outline: none;
+  line-height: 1.4;
+  font-size: 13px;
+}
+textarea { resize: vertical; }
+textarea:focus, input:focus { border-color: rgba(76, 125, 255, 0.6); }
+
+.row { display:flex; gap: 10px; align-items:center; }
+.row.space { margin-top: 10px; }
+
+button {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--btn-bg);
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: transform .06s ease, background .12s ease;
+}
+button:hover { background: var(--btn-hover); }
+button:active { transform: translateY(1px); }
+button.primary {
+  background: var(--primary);
+  border-color: rgba(76, 125, 255, 0.9);
+}
+button.primary:hover { background: var(--primary2); }
+button.ghost { background: transparent; }
+
+button[disabled] { opacity: .55; cursor: not-allowed; }
+
+.hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+
+.marked {
+  min-height: 60px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--marked-bg);
+  padding: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.marked .filler { text-decoration: line-through; opacity: 0.65; }
+
+.status {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+.status.ok { color: var(--good); }
+.status.err { color: var(--bad); }
+.status.live { color: var(--primary); }
+.status.warn { color: var(--warn); }
+
+.checkbox {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+}
+
+.top-right {
+  display:flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.pill {
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+select {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  padding: 8px 10px;
+  outline: none;
+  font-size: 12px;
+}
+
+.two { display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+
+/* --- Tell UI polish --- */

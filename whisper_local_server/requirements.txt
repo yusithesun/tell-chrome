@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+python-multipart
+faster-whisper
+opencc-python-reimplemented
