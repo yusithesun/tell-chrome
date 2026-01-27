@@ -41,7 +41,7 @@ Tell 会捕捉你的原始语音，但在发送给 AI 之前会进行清理。
 1. 在 Chrome 中打开 `chrome://extensions/`。
 2. 开启右上角的 **开发者模式 (Developer mode)**。
 3. 点击 **加载已解压的扩展程序 (Load unpacked)**。
-4. 选择 `tell-extension-v1` 文件夹。
+4. 选择 `tell-chrome` 文件夹。
 
 ### 2. 启动本地 Whisper 服务（必需）
 Tell 依赖本地 HTTP 服务进行转写。这确保了隐私并利用你的硬件性能（支持 Apple Silicon Metal 加速）。
