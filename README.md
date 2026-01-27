@@ -41,7 +41,7 @@ Tell captures your raw speech but cleans it up before sending it to the AI.
 1. Open `chrome://extensions/` in Chrome.
 2. Enable **Developer mode** (top right).
 3. Click **Load unpacked**.
-4. Select the `tell-extension-v1` folder.
+4. Select the `tell-chrome` folder.
 
 ### 2. Start Local Whisper Server (Required)
 Tell relies on a local HTTP server to perform transcription. This ensures privacy and utilizes your hardware (Apple Silicon Metal supported).
