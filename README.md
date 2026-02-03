@@ -47,6 +47,9 @@ Tell captures your raw speech but cleans it up before sending it to the AI.
 Tell relies on a local HTTP server to perform transcription. This ensures privacy and utilizes your hardware (Apple Silicon Metal supported).
 
 #### Install Dependencies
+To avoid polluting your global Python environment, use one of the isolated options below (recommended: `venv` or `conda`).
+
+**Option A: macOS / Linux (venv)**
 ```bash
 cd whisper_local_server
 python3 -m venv .venv
@@ -55,11 +58,30 @@ pip install -U pip
 pip install -r requirements.txt
 ```
 
-> **Note**: Requires `ffmpeg`. If not installed: `brew install ffmpeg`
+**Option B: Windows (venv, no activation required)**
+```powershell
+cd whisper_local_server
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -U pip
+.\.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+**Option C: Conda (Windows / macOS / Linux)**
+```bash
+cd whisper_local_server
+conda create -n tell-whisper python=3.10 -y
+conda activate tell-whisper
+python -m pip install -U pip
+python -m pip install -r requirements.txt
+```
+
+> **Note**: Requires `ffmpeg`.
+> - macOS: `brew install ffmpeg`
+> - Windows (winget): `winget install --id=Gyan.FFmpeg -e`
 
 #### Run Server
 ```bash
-# Default (Metal acceleration + float16)
+# Default (Apple Silicon: Metal + float16; other platforms will fallback)
 uvicorn app:app --host 127.0.0.1 --port 8765
 ```
 
@@ -67,6 +89,13 @@ For lower memory usage (int8 quantization):
 ```bash
 export WHISPER_DEVICE=metal
 export WHISPER_COMPUTE_TYPE=int8
+uvicorn app:app --host 127.0.0.1 --port 8765
+```
+
+On Windows (PowerShell), use:
+```powershell
+$env:WHISPER_DEVICE="cpu"
+$env:WHISPER_COMPUTE_TYPE="int8"
 uvicorn app:app --host 127.0.0.1 --port 8765
 ```
 

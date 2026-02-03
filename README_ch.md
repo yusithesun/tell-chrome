@@ -47,6 +47,9 @@ Tell 会捕捉你的原始语音，但在发送给 AI 之前会进行清理。
 Tell 依赖本地 HTTP 服务进行转写。这确保了隐私并利用你的硬件性能（支持 Apple Silicon Metal 加速）。
 
 #### 安装依赖
+为避免污染全局 Python 环境，建议使用下面任意一种隔离方式（推荐：`venv` 或 `conda`）。
+
+**方案 A：macOS / Linux（venv）**
 ```bash
 cd whisper_local_server
 python3 -m venv .venv
@@ -55,11 +58,30 @@ pip install -U pip
 pip install -r requirements.txt
 ```
 
-> **注意**：需要安装 `ffmpeg`。如果未安装：`brew install ffmpeg`
+**方案 B：Windows（venv，不需要激活）**
+```powershell
+cd whisper_local_server
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -U pip
+.\.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+**方案 C：Conda（Windows / macOS / Linux）**
+```bash
+cd whisper_local_server
+conda create -n tell-whisper python=3.10 -y
+conda activate tell-whisper
+python -m pip install -U pip
+python -m pip install -r requirements.txt
+```
+
+> **注意**：需要安装 `ffmpeg`。
+> - macOS：`brew install ffmpeg`
+> - Windows（winget）：`winget install --id=Gyan.FFmpeg -e`
 
 #### 运行服务
 ```bash
-# 默认配置（Metal 加速 + float16）
+# 默认配置（Apple Silicon：Metal + float16；其他平台会自动回退）
 uvicorn app:app --host 127.0.0.1 --port 8765
 ```
 
@@ -67,6 +89,13 @@ uvicorn app:app --host 127.0.0.1 --port 8765
 ```bash
 export WHISPER_DEVICE=metal
 export WHISPER_COMPUTE_TYPE=int8
+uvicorn app:app --host 127.0.0.1 --port 8765
+```
+
+Windows（PowerShell）可使用：
+```powershell
+$env:WHISPER_DEVICE="cpu"
+$env:WHISPER_COMPUTE_TYPE="int8"
 uvicorn app:app --host 127.0.0.1 --port 8765
 ```
 
