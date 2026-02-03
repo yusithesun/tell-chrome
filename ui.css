@@ -238,3 +238,36 @@ select {
 
 
 /* --- Tell UI polish --- */
+.server-panel {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.server-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.server-title {
+  font-size: 12px;
+  color: var(--muted);
+}
+.server-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.badge {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: rgba(255,255,255,0.04);
+}
+.badge.ok { color: var(--good); border-color: rgba(125,255,160,0.35); }
+.badge.err { color: var(--bad); border-color: rgba(255,138,138,0.35); }
+.badge.warn { color: var(--warn); border-color: rgba(255,210,125,0.35); }
+.badge.live { color: var(--primary); border-color: rgba(76,125,255,0.35); }

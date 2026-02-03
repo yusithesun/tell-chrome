@@ -14,7 +14,8 @@
     "scripting",
     "clipboardWrite",
     "storage",
-    "tabs"
+    "tabs",
+    "nativeMessaging"
   ],
   "host_permissions": [
     "https://chat.openai.com/*",

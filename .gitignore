@@ -45,3 +45,4 @@ venv.bak/
 
 # Project specific
 readme_ref.md
+native_host/tell.whisper.json

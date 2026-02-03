@@ -46,6 +46,23 @@ Tell 会捕捉你的原始语音，但在发送给 AI 之前会进行清理。
 ### 2. 启动本地 Whisper 服务（必需）
 Tell 依赖本地 HTTP 服务进行转写。这确保了隐私并利用你的硬件性能（支持 Apple Silicon Metal 加速）。
 
+#### 可选：在扩展里一键启动（推荐）
+Chrome 扩展本身无法直接启动本地进程。Tell 提供可选的 Native Messaging 本地助手，让你可以在扩展界面中一键启动/停止后端，并显示连接健康状态。
+
+1. 按第 1 步加载扩展后，在 `chrome://extensions/` 里复制 **扩展 ID**（或直接看 Tell UI 的提示）。
+2. 安装助手（只需一次）：
+   - Windows（PowerShell）：
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File native_host\install_windows.ps1 -ExtensionId <你的扩展ID>
+     ```
+   - macOS / Linux：
+     ```bash
+     bash native_host/install_unix.sh <你的扩展ID>
+     ```
+3. 重启 Chrome（或重载扩展），然后在 Tell 中点击 **启动服务**。
+
+助手会创建/使用 `whisper_local_server/.venv` 并把依赖安装在该环境里（不会污染全局 Python 环境）。
+
 #### 安装依赖
 为避免污染全局 Python 环境，建议使用下面任意一种隔离方式（推荐：`venv` 或 `conda`）。
 

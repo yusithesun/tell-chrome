@@ -46,6 +46,23 @@ Tell captures your raw speech but cleans it up before sending it to the AI.
 ### 2. Start Local Whisper Server (Required)
 Tell relies on a local HTTP server to perform transcription. This ensures privacy and utilizes your hardware (Apple Silicon Metal supported).
 
+#### Optional: One-Click Start From The Extension (Recommended)
+Chrome extensions cannot start local processes directly. Tell supports an optional Native Messaging helper so you can start/stop the backend from the extension UI and see live connection status.
+
+1. Load the extension (Step 1), then copy the **Extension ID** from `chrome://extensions/` (or from the Tell UI hint).
+2. Install the helper (one-time):
+   - Windows (PowerShell):
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File native_host\install_windows.ps1 -ExtensionId <YOUR_EXTENSION_ID>
+     ```
+   - macOS / Linux:
+     ```bash
+     bash native_host/install_unix.sh <YOUR_EXTENSION_ID>
+     ```
+3. Restart Chrome (or reload the extension), then click **Start Server** in Tell.
+
+The helper creates/uses `whisper_local_server/.venv` and installs dependencies there (it does not touch your global Python env).
+
 #### Install Dependencies
 To avoid polluting your global Python environment, use one of the isolated options below (recommended: `venv` or `conda`).
 

@@ -40,6 +40,21 @@
         </div>
       </div>
 
+      <div class="server-panel">
+        <div class="server-line">
+          <div class="server-title" id="t_server">服务器</div>
+          <div class="server-badges">
+            <span id="backendState" class="badge">backend: unknown</span>
+            <span id="helperState" class="badge">helper: unknown</span>
+          </div>
+        </div>
+        <div class="row space">
+          <button id="btnServerStart" class="primary">▶️ 启动服务</button>
+          <button id="btnServerStop" class="ghost" disabled>⏹️ 停止服务</button>
+        </div>
+        <div class="hint" id="helperHint"></div>
+      </div>
+
       <div class="row space">
         <button id="btnRec" class="primary">⏺️ 开始录音</button>
         <button id="btnStop" disabled>⏹️ 停止</button>

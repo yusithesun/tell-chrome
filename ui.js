@@ -21,6 +21,12 @@ const pillStateEl = document.getElementById("pillState");
 const langSelectEl = document.getElementById("langSelect");
 const endpointEl = document.getElementById("endpoint");
 const modelSelectEl = document.getElementById("modelSelect");
+const backendStateEl = document.getElementById("backendState");
+const helperStateEl = document.getElementById("helperState");
+const btnServerStart = document.getElementById("btnServerStart");
+const btnServerStop = document.getElementById("btnServerStop");
+const helperHintEl = document.getElementById("helperHint");
+const t_server = document.getElementById("t_server");
 
 // New UI Elements
 const btnTheme = document.getElementById("btnTheme");
@@ -67,7 +73,21 @@ const I18N = {
     st_send_err_tab: "没找到已打开的 ChatGPT 标签页：请先打开 chatgpt.com 并进入对话。",
     st_send_ok: "已回填到 ChatGPT ✅\n目标标签：",
     st_send_err_input: "回填失败：未找到输入框。刷新 ChatGPT 页面再试。",
-    err_endpoint: "endpoint 为空"
+    err_endpoint: "endpoint 为空",
+    server_title: "服务器",
+    server_start: "▶️ 启动服务",
+    server_stop: "⏹️ 停止服务",
+    helper_setup: "一键启动需要安装本地助手。\n扩展 ID：{id}\nWindows：powershell -ExecutionPolicy Bypass -File native_host\\install_windows.ps1 -ExtensionId {id}\nmacOS/Linux：bash native_host/install_unix.sh {id}\n安装后重启 Chrome 或重载扩展。",
+    helper_missing: "helper: missing",
+    helper_ok: "helper: ok",
+    backend_unknown: "backend: unknown",
+    backend_ok: "backend: ok",
+    backend_err: "backend: disconnected",
+    st_server_starting: "正在启动本地 Whisper 服务…",
+    st_server_started: "本地 Whisper 服务已启动 ✅",
+    st_server_stopping: "正在停止本地 Whisper 服务…",
+    st_server_stopped: "本地 Whisper 服务已停止 ✅",
+    st_helper_missing: "未检测到本地助手：请先安装（见下方提示）。"
   },
   en: {
     record: "⏺️ Record",
@@ -101,7 +121,21 @@ const I18N = {
     st_send_err_tab: "No open ChatGPT tab found: Please open chatgpt.com and enter a chat.",
     st_send_ok: "Refilled to ChatGPT ✅\nTarget tab: ",
     st_send_err_input: "Refill failed: Input box not found. Refresh ChatGPT page and try again.",
-    err_endpoint: "Endpoint is empty"
+    err_endpoint: "Endpoint is empty",
+    server_title: "Server",
+    server_start: "▶️ Start Server",
+    server_stop: "⏹️ Stop Server",
+    helper_setup: "One-click start requires the local helper.\nExtension ID: {id}\nWindows: powershell -ExecutionPolicy Bypass -File native_host\\install_windows.ps1 -ExtensionId {id}\nmacOS/Linux: bash native_host/install_unix.sh {id}\nRestart Chrome or reload the extension after install.",
+    helper_missing: "helper: missing",
+    helper_ok: "helper: ok",
+    backend_unknown: "backend: unknown",
+    backend_ok: "backend: ok",
+    backend_err: "backend: disconnected",
+    st_server_starting: "Starting local Whisper server...",
+    st_server_started: "Local Whisper server started ✅",
+    st_server_stopping: "Stopping local Whisper server...",
+    st_server_stopped: "Local Whisper server stopped ✅",
+    st_helper_missing: "Local helper not detected: install it first (see hint below)."
   }
 };
 
@@ -125,6 +159,9 @@ function applyLanguage(lang) {
   lblMarked.textContent = t.marked;
   lblLocal.textContent = t.local;
   lblModel.textContent = t.model;
+  if (t_server) t_server.textContent = t.server_title;
+  if (btnServerStart) btnServerStart.textContent = t.server_start;
+  if (btnServerStop) btnServerStop.textContent = t.server_stop;
   
   // Placeholders
   rawTextEl.placeholder = t.ph_raw;
@@ -143,6 +180,7 @@ function applyLanguage(lang) {
   
   // Update pill
   updateButtons();
+  renderServerUI();
 }
 
 function applyTheme(theme) {
@@ -157,6 +195,22 @@ function applyTheme(theme) {
 
 // Defaults
 endpointEl.value = "http://127.0.0.1:8765/transcribe";
+
+const NATIVE_HOST = "tell.whisper";
+let helperAvailable = false;
+let helperError = "";
+let helperServerRunning = false;
+let helperServerPid = 0;
+let backendHealthy = false;
+let backendInfo = null;
+let healthTimer = null;
+let helperTimer = null;
+let backendStartRequestedAt = 0;
+let healthPaused = false;
+let nativePort = null;
+let nativeConnected = false;
+let nativeReqId = 1;
+const pendingNative = new Map();
 
 function setStatus(msg, type = "") {
   statusEl.textContent = msg || "";
@@ -173,6 +227,263 @@ function escapeHtml(s) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+function setBadge(el, text, type = "") {
+  if (!el) return;
+  el.textContent = text || "";
+  el.className = "badge " + (type || "");
+}
+
+function healthUrlFromEndpoint(endpoint) {
+  const u = new URL(endpoint);
+  u.pathname = "/health";
+  u.search = "";
+  u.hash = "";
+  return u.toString();
+}
+
+function hostPortFromEndpoint(endpoint) {
+  const u = new URL(endpoint);
+  const hostRaw = (u.hostname || "127.0.0.1").trim();
+  const host = hostRaw === "localhost" ? "127.0.0.1" : hostRaw;
+  const port = u.port ? Number(u.port) : (u.protocol === "https:" ? 443 : 80);
+  return { host, port };
+}
+
+async function fetchWithTimeout(url, ms) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { method: "GET", signal: ctrl.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+async function checkBackendHealthOnce() {
+  if (healthPaused && !backendHealthy) {
+    backendInfo = null;
+    renderServerUI();
+    return;
+  }
+  const endpoint = (endpointEl?.value || "").trim();
+  if (!endpoint) {
+    backendHealthy = false;
+    backendInfo = null;
+    renderServerUI();
+    return;
+  }
+  let url;
+  try {
+    url = healthUrlFromEndpoint(endpoint);
+  } catch {
+    backendHealthy = false;
+    backendInfo = null;
+    renderServerUI();
+    return;
+  }
+  try {
+    const resp = await fetchWithTimeout(url, 2500);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    backendHealthy = !!data?.ok;
+    backendInfo = data || null;
+  } catch {
+    backendHealthy = false;
+    backendInfo = null;
+  }
+  renderServerUI();
+}
+
+function helperSetupText() {
+  const t = I18N[currentLang] || I18N.zh;
+  const id = (chrome?.runtime?.id || "").trim();
+  const base = (t.helper_setup || "").replaceAll("{id}", id || "<extension_id>");
+  if (!helperError) return base;
+  return base + `\n\nNative helper error:\n${helperError}`;
+}
+
+function renderServerUI() {
+  const t = I18N[currentLang] || I18N.zh;
+  if (backendHealthy) {
+    const dev = backendInfo?.device ? String(backendInfo.device) : "";
+    const ct = backendInfo?.compute_type ? String(backendInfo.compute_type) : "";
+    const extra = dev && ct ? ` (${dev}/${ct})` : dev ? ` (${dev})` : "";
+    setBadge(backendStateEl, t.backend_ok + extra, "ok");
+  } else {
+    const age = backendStartRequestedAt ? Date.now() - backendStartRequestedAt : 0;
+    if (age > 0 && age < 15000) setBadge(backendStateEl, t.backend_unknown, "live");
+    else if (helperServerRunning) setBadge(backendStateEl, t.backend_unknown, "warn");
+    else setBadge(backendStateEl, t.backend_err, "err");
+  }
+
+  if (helperAvailable) setBadge(helperStateEl, t.helper_ok, helperServerRunning ? "live" : "ok");
+  else setBadge(helperStateEl, t.helper_missing, "warn");
+
+  if (helperHintEl) helperHintEl.textContent = helperAvailable ? "" : helperSetupText();
+
+  if (btnServerStart) btnServerStart.disabled = !helperAvailable || helperServerRunning || backendHealthy;
+  if (btnServerStop) btnServerStop.disabled = !helperAvailable || (!helperServerRunning && !backendHealthy);
+}
+
+function connectNative() {
+  if (nativePort && nativeConnected) return true;
+  try {
+    nativePort = chrome.runtime.connectNative(NATIVE_HOST);
+  } catch (e) {
+    helperError = e?.message || String(e);
+    nativePort = null;
+    nativeConnected = false;
+    return false;
+  }
+  nativeConnected = true;
+  nativePort.onMessage.addListener((msg) => {
+    if (!msg || typeof msg !== "object") return;
+    if (msg.type === "log") return;
+    const id = msg.id;
+    if (!id) return;
+    const p = pendingNative.get(id);
+    if (!p) return;
+    pendingNative.delete(id);
+    try { clearTimeout(p.timer); } catch {}
+    p.resolve(msg);
+  });
+  nativePort.onDisconnect.addListener(() => {
+    nativeConnected = false;
+    const err = chrome.runtime.lastError;
+    helperError = err?.message || helperError || "native_disconnected";
+    helperAvailable = false;
+    helperServerRunning = false;
+    helperServerPid = 0;
+    for (const [id, p] of pendingNative.entries()) {
+      pendingNative.delete(id);
+      try { clearTimeout(p.timer); } catch {}
+      p.reject(new Error(helperError));
+    }
+    renderServerUI();
+  });
+  return true;
+}
+
+function nativeSend(message) {
+  return new Promise((resolve, reject) => {
+    if (!connectNative() || !nativePort) return reject(new Error(helperError || "native_connect_failed"));
+    const id = nativeReqId++;
+    const payload = { ...(message || {}), id };
+    const timer = setTimeout(() => {
+      pendingNative.delete(id);
+      reject(new Error("native_timeout"));
+    }, 15000);
+    pendingNative.set(id, { resolve, reject, timer });
+    try {
+      nativePort.postMessage(payload);
+    } catch (e) {
+      pendingNative.delete(id);
+      try { clearTimeout(timer); } catch {}
+      reject(new Error(e?.message || String(e)));
+    }
+  });
+}
+
+async function checkHelperOnce() {
+  try {
+    const resp = await nativeSend({ action: "ping" });
+    helperAvailable = !!resp?.ok;
+    helperError = resp?.ok ? "" : (resp?.detail || resp?.error || helperError);
+    try {
+      const st = await nativeSend({ action: "status" });
+      helperServerRunning = !!st?.running;
+      helperServerPid = Number(st?.pid || 0);
+    } catch {
+      helperServerRunning = false;
+      helperServerPid = 0;
+    }
+  } catch (e) {
+    helperAvailable = false;
+    helperError = e?.message || String(e);
+    helperServerRunning = false;
+    helperServerPid = 0;
+  }
+  renderServerUI();
+}
+
+async function startBackendViaHelper() {
+  healthPaused = false;
+  backendStartRequestedAt = Date.now();
+  renderServerUI();
+  let host = "127.0.0.1";
+  let port = 8765;
+  try {
+    const hp = hostPortFromEndpoint((endpointEl?.value || "").trim());
+    host = hp.host || host;
+    port = Number.isFinite(hp.port) ? hp.port : port;
+  } catch {}
+
+  const resp = await nativeSend({ action: "start", host, port });
+  if (!resp?.ok) throw new Error(`${resp?.error || "start_failed"}${resp?.detail ? `: ${resp.detail}` : ""}`);
+
+  const startedAt = Date.now();
+  let lastTailAt = 0;
+  while (Date.now() - startedAt < 120000) {
+    await new Promise(r => setTimeout(r, 600));
+    await checkHelperOnce().catch(() => {});
+    await checkBackendHealthOnce().catch(() => {});
+    if (backendHealthy) return;
+
+    if (helperAvailable && Date.now() - lastTailAt > 3000) {
+      lastTailAt = Date.now();
+      try {
+        const tail = await nativeSend({ action: "tail", n: 30 });
+        const lines = (tail?.lines || []).slice(-10).join("\n").trim();
+        if (lines) setStatus(lines.slice(-2500), "live");
+      } catch {}
+    }
+
+    if (helperAvailable && !helperServerRunning) {
+      let lines = "";
+      try {
+        const tail = await nativeSend({ action: "tail", n: 120 });
+        lines = (tail?.lines || []).join("\n").trim();
+      } catch {}
+      const detail = lines ? `\n\nBackend logs:\n${lines.slice(-2500)}` : "";
+      throw new Error(`backend_exited${detail}`);
+    }
+  }
+
+  let st = null;
+  let lines = "";
+  try { st = await nativeSend({ action: "status" }); } catch {}
+  try {
+    const tail = await nativeSend({ action: "tail", n: 160 });
+    lines = (tail?.lines || []).join("\n").trim();
+  } catch {}
+  const stText = st ? `helper_running=${!!st.running} pid=${st.pid || 0}` : "helper_status=unknown";
+  const logText = lines ? `\n\nBackend logs:\n${lines.slice(-2500)}` : "";
+  throw new Error(`backend_not_healthy\n${stText}${logText}`);
+}
+
+async function stopBackendViaHelper() {
+  const resp = await nativeSend({ action: "stop" });
+  if (!resp?.ok) throw new Error(resp?.error || "stop_failed");
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < 30000) {
+    await new Promise(r => setTimeout(r, 500));
+    await checkHelperOnce().catch(() => {});
+    await checkBackendHealthOnce().catch(() => {});
+    if (!helperServerRunning && !backendHealthy) return;
+  }
+}
+
+function startMonitors() {
+  if (!healthTimer) {
+    healthTimer = setInterval(() => checkBackendHealthOnce().catch(() => {}), 2000);
+  }
+  if (!helperTimer) {
+    helperTimer = setInterval(() => checkHelperOnce().catch(() => {}), 5000);
+  }
+  checkHelperOnce().catch(() => {});
+  checkBackendHealthOnce().catch(() => {});
 }
 
 const FILLERS = [
@@ -465,6 +776,38 @@ async function refillToChatGPT(tabId, text, autoSend) {
 }
 
 // ---------- UI events ----------
+if (btnServerStart) {
+  btnServerStart.addEventListener("click", async () => {
+    const t = I18N[currentLang] || I18N.zh;
+    if (!helperAvailable) return setStatus(t.st_helper_missing, "warn");
+    try {
+      setStatus(t.st_server_starting, "live");
+      await startBackendViaHelper();
+      setStatus(t.st_server_started, "ok");
+    } catch (e) {
+      setStatus(String(e?.message || e), "err");
+      await checkBackendHealthOnce().catch(() => {});
+    }
+  });
+}
+
+if (btnServerStop) {
+  btnServerStop.addEventListener("click", async () => {
+    const t = I18N[currentLang] || I18N.zh;
+    if (!helperAvailable) return setStatus(t.st_helper_missing, "warn");
+    try {
+      setStatus(t.st_server_stopping, "live");
+      await stopBackendViaHelper();
+      healthPaused = true;
+      backendStartRequestedAt = 0;
+      setStatus(t.st_server_stopped, "ok");
+    } catch (e) {
+      setStatus(String(e?.message || e), "err");
+      await checkBackendHealthOnce().catch(() => {});
+    }
+  });
+}
+
 btnRec.addEventListener("click", () => startRecording().catch(e => {
     const t = I18N[currentLang] || I18N.zh;
     setStatus(String(e), "err");
@@ -540,4 +883,6 @@ applyTheme(currentTheme);
 updateButtons();
     // Prefer Chinese (zh) so Whisper output is stable; server will convert to Simplified.
     try { langSelectEl.value = "zh"; } catch {}
+renderServerUI();
+startMonitors();
 
